@@ -2,18 +2,19 @@
 name: YouTube Automation
 
 on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
   schedule:
     - cron: '0 6,14 * * *'
-  workflow_dispatch:
 
 jobs:
   automation:
     runs-on: ubuntu-latest
     steps:
-      - name: Start automation
+      - name: Test automation
         run: |
-          echo "YouTube automation started"
-          echo "Checking scheduled workflow"
+          echo "Automation is working"
           date -u
-
-      
+          
