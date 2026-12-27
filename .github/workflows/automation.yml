@@ -10,6 +10,7 @@ on:
 jobs:
   automation:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -66,14 +67,23 @@ jobs:
         env:
           UPLOAD_POST_API_KEY: ${{ secrets.UPLOAD_POST_API_KEY }}
         run: |
-          STATUS=$(curl -sS -o /tmp/response.json -w "%{http_code}" \
-            -H "Authorization: Apikey $UPLOAD_POST_API_KEY" \
-            https://api.upload-post.com/api/uploadposts/me)
+          for attempt in 1 2 3; do
+            echo "Connection attempt $attempt"
 
-          if [ "$STATUS" = "200" ]; then
-            echo "Upload-Post connection successful"
-          else
-            echo "Upload-Post returned HTTP $STATUS"
-            cat /tmp/response.json
-            exit 1
-          fi
+            STATUS=$(curl --connect-timeout 15 --max-time 30 \
+              -sS -o /tmp/response.json -w "%{http_code}" \
+              -H "Authorization: Apikey $UPLOAD_POST_API_KEY" \
+              https://api.upload-post.com/api/uploadposts/me) || STATUS="000"
+
+            if [ "$STATUS" = "200" ]; then
+              echo "Upload-Post connection successful"
+              exit 0
+            fi
+
+            echo "HTTP status: $STATUS"
+            cat /tmp/response.json || true
+            sleep 10
+          done
+
+          echo "Upload-Post connection failed after 3 attempts"
+          exit 1
