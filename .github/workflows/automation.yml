@@ -13,10 +13,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
 
@@ -28,11 +28,26 @@ jobs:
       - name: Search videos
         run: python search_videos.py
 
+      - name: Save search results
+        uses: actions/upload-artifact@v5
+        with:
+          name: video-search-results
+          path: search_results.json
+          retention-days: 7
+
       - name: Download videos
         run: python download_videos.py
 
+      - name: List downloaded files
+        if: always()
+        run: |
+          echo "Downloaded files:"
+          ls -lah downloads/ || true
+          echo "Download report:"
+          cat download_report.json || true
+
       - name: Save downloaded videos
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: downloaded-videos
           path: downloads/
@@ -40,7 +55,8 @@ jobs:
           if-no-files-found: warn
 
       - name: Save download report
-        uses: actions/upload-artifact@v4
+        if: always()
+        uses: actions/upload-artifact@v5
         with:
           name: download-report
           path: download_report.json
@@ -59,5 +75,6 @@ jobs:
             echo "Upload-Post connection successful"
           else
             echo "Upload-Post returned HTTP $STATUS"
+            cat /tmp/response.json
             exit 1
           fi
