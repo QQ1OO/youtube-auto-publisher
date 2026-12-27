@@ -13,8 +13,22 @@ jobs:
   automation:
     runs-on: ubuntu-latest
     steps:
-      - name: Test automation
+      - name: Test Upload-Post connection
+        env:
+          UPLOAD_POST_API_KEY: ${{ secrets.UPLOAD_POST_API_KEY }}
         run: |
-          echo "Automation is working"
-          date -u
-          
+          if [ -z "$UPLOAD_POST_API_KEY" ]; then
+            echo "API key is missing"
+            exit 1
+          fi
+
+          STATUS=$(curl -sS -o /tmp/response.json -w "%{http_code}" \
+            -H "Authorization: Apikey $UPLOAD_POST_API_KEY" \
+            https://api.upload-post.com/api/uploadposts/me)
+
+          if [ "$STATUS" = "200" ]; then
+            echo "Upload-Post connection successful"
+          else
+            echo "Upload-Post returned HTTP $STATUS"
+            exit 1
+          fi
